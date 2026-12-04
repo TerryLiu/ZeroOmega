@@ -111,8 +111,12 @@ module.exports = class WebRequestMonitor
       callback('error', req)
 
   _requestDone: (req) ->
+    status = if req.statusCode? and req.statusCode >= 400
+      'httpError'
+    else
+      'done'
     for callback in @_callbacks
-      callback('done', req)
+      callback(status, req)
     delete @_requests[req.requestId]
 
   eventCategory:
@@ -122,6 +126,7 @@ module.exports = class WebRequestMonitor
     error: 'error'
     timeoutAbort: 'error'
     done: 'done'
+    httpError: 'httpError'
 
   tabsWatching: false
   _tabCallbacks: null
@@ -155,6 +160,7 @@ module.exports = class WebRequestMonitor
 
     ongoingCount: 0
     errorCount: 0
+    httpErrorCount: 0
     doneCount: 0
 
     summary: {}
@@ -172,7 +178,8 @@ module.exports = class WebRequestMonitor
         nowTimeStamp = Date.now()
         Object.keys(info.requests).forEach((requestId) ->
           return if requestId == req.requestId
-          if info.requestStatus[requestId] is 'done'
+          requestStatus = info.requestStatus[requestId]
+          if requestStatus is 'done' or requestStatus is 'httpError'
             delete info.requests[requestId]
             delete info.requestStatus[requestId]
           _request = info.requests[requestId]
@@ -205,18 +212,30 @@ module.exports = class WebRequestMonitor
       info[@eventCategory[status] + 'Count']++
       id = @getSummaryId?(req)
       if id?
-        if @eventCategory[status] == 'error'
-          if @eventCategory[oldStatus] != 'error'
-            summaryItem = info.summary[id]
-            if not summaryItem?
-              hostname = Url.parse(req.url).hostname
-              summaryItem = info.summary[id] = {
-                baseDomain: OmegaPac.wildcardForDomain(hostname)
-                errorCount: 0
-              }
-            summaryItem.errorCount++
-        else if @eventCategory[oldStatus] == 'error'
+        cat = @eventCategory[status]
+        oldCat = @eventCategory[oldStatus]
+        isErr = (c) -> c == 'error' or c == 'httpError'
+        if isErr(cat) or isErr(oldCat)
           summaryItem = info.summary[id]
-          summaryItem.errorCount-- if summaryItem?
+          if not summaryItem?
+            hostname = Url.parse(req.url).hostname
+            summaryItem = info.summary[id] = {
+              baseDomain: OmegaPac.wildcardForDomain(hostname)
+              errorCount: 0
+              httpErrorCount: 0
+            }
+          # 先撤销旧状态再累加新状态，兼容跨类转换
+          if isErr(oldCat)
+            if oldCat == 'httpError'
+              summaryItem.httpErrorCount--
+            else
+              summaryItem.errorCount--
+          if isErr(cat)
+            if cat == 'httpError'
+              summaryItem.httpErrorCount++
+              summaryItem.lastStatusCode = req.statusCode
+            else
+              summaryItem.errorCount++
+              summaryItem.lastError = req.error
       for callback in @_tabCallbacks
         callback(req.tabId, info, req, status)

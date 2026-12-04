@@ -275,16 +275,20 @@ module.controller 'PopupCtrl', ($scope, $window, $q, omegaTarget,
         unless summaryItem
           summaryItem = {
             errorCount: domainInfo.errorCount
+            httpErrorCount: domainInfo.httpErrorCount ? 0
             domain: domainInfo.baseDomain
             baseDomain: domainInfo.baseDomain
           }
           summary[domainInfo.baseDomain] = summaryItem
         else
           summaryItem.errorCount += domainInfo.errorCount
+          summaryItem.httpErrorCount += (domainInfo.httpErrorCount ? 0)
     for own domain, domainInfo of summary
       domainInfo.domain = domain
+      domainInfo.httpErrorCount ?= 0
+      domainInfo.totalCount = domainInfo.errorCount + domainInfo.httpErrorCount
       domains.push(domainInfo)
-    domains.sort (a, b) -> b.errorCount - a.errorCount
+    domains.sort (a, b) -> b.totalCount - a.totalCount
     return domains
 
   $scope.toggleSummarDetail = (event) ->
@@ -295,6 +299,8 @@ module.controller 'PopupCtrl', ($scope, $window, $q, omegaTarget,
     summaryDetail = !summaryDetail
     info = $scope.requestInfo
     info.domains = generateDomainInfos(info)
+    info.totalCount = info.errorCount + (info.httpErrorCount ? 0)
+    $scope.hasHttpError = info.domains.some (d) -> d.httpErrorCount > 0
     $scope.requestInfo = info
     $scope.requestInfoProvided ?= (info?.domains.length > 0)
     for domain in info.domains
@@ -309,8 +315,10 @@ module.controller 'PopupCtrl', ($scope, $window, $q, omegaTarget,
 
   omegaTarget.setRequestInfoCallback (info) ->
     info.domains = generateDomainInfos(info)
+    info.totalCount = info.errorCount + (info.httpErrorCount ? 0)
     $scope.$apply ->
       $scope.requestInfo = info
+      $scope.hasHttpError = info.domains.some (d) -> d.httpErrorCount > 0
       $scope.requestInfoProvided ?= (info?.domains.length > 0)
       for domain in info.domains
         $scope.domainsForCondition[domain.domain] ?= true

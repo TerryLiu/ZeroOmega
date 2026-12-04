@@ -215,7 +215,8 @@ const createTabulator = () => {
             "all": "",
             "ongoing": "Ongoing",
             "done": "Done",
-            "fail": "Fail"
+            "fail": "Fail",
+            "httpError": "HTTP Error"
           },
           elementAttributes:{
             class: "form-control"
@@ -231,6 +232,9 @@ const createTabulator = () => {
               }
               case "fail": {
                 return `<i class='glyphicon glyphicon-exclamation-sign'/> Fail`;
+              }
+              case "httpError": {
+                return `<i class='glyphicon glyphicon-warning-sign'/> HTTP Error`;
               }
               default:{
                 return `<i class='glyphicon glyphicon-info-sign'/> All`;
@@ -249,6 +253,9 @@ const createTabulator = () => {
             case "fail":{
               return ['error', 'timeout', 'timeoutAbort'].indexOf(rowValue) >= 0
             }
+            case "httpError":{
+              return rowValue == 'httpError' || (rowData && rowData.statusCode >= 400)
+            }
             default: {
               return true
             }
@@ -257,9 +264,16 @@ const createTabulator = () => {
         formatter: (cell) => {
           const recentlyStatus = cell.getValue();
           const request = cell.getRow().getData();
+          // 旧数据兼容：状态仍为 done 但状态码 >= 400
+          if (recentlyStatus === 'done' && request.statusCode >= 400) {
+            return `<i class='glyphicon glyphicon-warning-sign text-warning' title='HTTP ${request.statusCode}'/>`;
+          }
           switch (recentlyStatus) {
             case "start": {
               return "<i class='glyphicon glyphicon-circle-arrow-down status-start' title='Request start'/>";
+            }
+            case "httpError": {
+              return `<i class='glyphicon glyphicon-warning-sign text-warning' title='HTTP ${request.statusCode || ''}'/>`;
             }
             case "done": {
               return "<i class='glyphicon glyphicon-ok-sign status-done' title='Request done'/>";
@@ -338,7 +352,7 @@ const createTabulator = () => {
           const recentlyTimestamp = request.statusInfo[recentlyStatus];
           if (recentlyTimestamp && startTimestamp) {
             let  icon = `<span class="glyphicon glyphicon-question-sign request-from-icon"></span>`
-            if (recentlyStatus == 'done') {
+            if (recentlyStatus == 'done' || recentlyStatus == 'httpError') {
               icon = `<span class="glyphicon glyphicon-cloud request-from-icon" title="From remote server"></span>`
               if (request.fromCache) {
                 icon = `<span class="glyphicon glyphicon-hdd request-from-icon" title="From local cache"></span>`
@@ -497,7 +511,8 @@ function createConnectPort(tabulatorInstance, tabsSelectorInstance) {
       const prefix = request.actionProfile.prefix || ''
       request.profileName = prefix + request.actionProfile.shortTitle.substring(6)
     }
-    if (request.responseHeaders && request.recentlyStatus == 'done') {
+    if (request.responseHeaders &&
+        (request.recentlyStatus == 'done' || request.recentlyStatus == 'httpError')) {
       request.contentType = getHeaderValue(request.responseHeaders, 'content-type') || '-';
       request.contentLength = parseInt(getHeaderValue(request.responseHeaders, 'content-length')) || 0;
     }

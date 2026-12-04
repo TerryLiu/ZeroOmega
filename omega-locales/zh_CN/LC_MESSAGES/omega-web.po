@@ -1048,6 +1048,15 @@ msgstr "加载失败的资源列表"
 msgid "popup_requestErrorWarning"
 msgstr "由于网络原因，此页面部分资源加载失败。这些问题可能是由您的网络、代理服务器或网站本身引起的。"
 
+msgid "popup_requestErrorTypeNetwork"
+msgstr "网络错误"
+
+msgid "popup_requestErrorTypeHttp"
+msgstr "HTTP 错误"
+
+msgid "popup_requestErrorHttpHelp"
+msgstr "HTTP 错误（4xx/5xx）由服务器返回，与代理无关，通常是链接过期、防盗链或网站本身的问题，调整代理设置不会解决这类错误。"
+
 msgid "popup_requestErrorWarningHelp"
 msgstr "这些问题并非由 ZeroOmega 自身导致，它只不过检测并报告了错误而已。"
 

@@ -44,7 +44,7 @@ html(lang='en' ng-app='omegaPopup' ng-controller='PopupCtrl' ng-csp)
         a(href='#' role='button' ng-click='showRequestInfo = true' data-shortcut='requestInfo')
           span.glyphicon.glyphicon-warning-sign.text-warning
           = ' '
-          | {{'popup_requestErrorCount' | tr:[requestInfo.errorCount]}}
+          | {{'popup_requestErrorCount' | tr:[requestInfo.totalCount]}}
       li.divider
       li.profile.custom-profile(ng-repeat='profile in customProfiles' ng-class='{active: isActive(profile.name), "bg-info": isEffective(profile.name)}'
         dropdown)
@@ -140,6 +140,7 @@ html(lang='en' ng-app='omegaPopup' ng-controller='PopupCtrl' ng-csp)
         legend(ng-show='!currentProfileCanAddRule')
           | {{'popup_requestErrorHeading' | tr}} 
         .text-warning {{'popup_requestErrorWarning' | tr}}
+        .text-info(ng-show='!!hasHttpError && !!("popup_requestErrorHttpHelp" | tr)') {{'popup_requestErrorHttpHelp' | tr}}
         p.help-block {{'popup_requestErrorWarningHelp' | tr}}
         p.help-block(ng-show='!!currentProfileCanAddRule') {{'popup_requestErrorAddCondition' | tr}} 
         div
@@ -151,7 +152,9 @@ html(lang='en' ng-app='omegaPopup' ng-controller='PopupCtrl' ng-csp)
           label
             input(type='checkbox' ng-model='domainsForCondition[domain.domain]' autofocus ng-if='$index === 0')
             input(type='checkbox' ng-model='domainsForCondition[domain.domain]' ng-if='$index > 0')
-            span.label.label-warning {{domain.errorCount}}
+            span.label.label-danger(ng-show='domain.errorCount > 0') {{domain.errorCount}} {{('popup_requestErrorTypeNetwork' | tr) || 'network'}}
+            =' '
+            span.label.label-warning(ng-show='domain.httpErrorCount > 0') {{domain.httpErrorCount}} {{('popup_requestErrorTypeHttp' | tr) || 'HTTP'}}
             =' {{domain.domain}}'
         div.form-group(ng-show='!!currentProfileCanAddRule')
           label {{'options_resultProfileForSelectedDomains' | tr}}

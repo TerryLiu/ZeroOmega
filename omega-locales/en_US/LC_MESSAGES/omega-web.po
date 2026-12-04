@@ -1238,6 +1238,15 @@ msgstr "Resources that failed to load"
 msgid "popup_requestErrorWarning"
 msgstr "A few resources failed to load due to issues with your network, proxy server or the webpage."
 
+msgid "popup_requestErrorTypeNetwork"
+msgstr "network"
+
+msgid "popup_requestErrorTypeHttp"
+msgstr "HTTP"
+
+msgid "popup_requestErrorHttpHelp"
+msgstr "HTTP errors (4xx/5xx) come from the server, not from your proxy. They are usually caused by expired links, anti-hotlinking or the site itself. Changing proxy settings will not fix them."
+
 msgid "popup_requestErrorWarningHelp"
 msgstr "ZeroOmega is just the reporter of these issues, not the cause of them."
 

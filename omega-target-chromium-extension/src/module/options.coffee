@@ -246,9 +246,13 @@ class ChromeOptions extends OmegaTarget.Options
               )
           updateMessage()
         return unless @_monitorWebRequests
-        if info.errorCount > 0
+        totalErrors = info.errorCount + (info.httpErrorCount ? 0)
+        if totalErrors > 0
           info.badgeSet = true
-          badge = {text: info.errorCount.toString(), color: '#f0ad4e'}
+          badge = {
+            text: totalErrors.toString()
+            color: if info.errorCount > 0 then '#f0ad4e' else '#999999'
+          }
           chrome.action.setBadgeText(text: badge.text, tabId: tabId)
           .catch((e) ->
             console.log('error:',e)
@@ -267,6 +271,7 @@ class ChromeOptions extends OmegaTarget.Options
           )
         @_tabRequestInfoPorts[tabId]?.postMessage({
           errorCount: info.errorCount
+          httpErrorCount: info.httpErrorCount
           summary: info.summary
         })
 
@@ -282,6 +287,7 @@ class ChromeOptions extends OmegaTarget.Options
           if info
             port.postMessage({
               errorCount: info.errorCount
+              httpErrorCount: info.httpErrorCount
               summary: info.summary
             })
         port.onDisconnect.addListener =>
@@ -333,7 +339,11 @@ class ChromeOptions extends OmegaTarget.Options
 
   getPageInfo: ({tabId, url}) ->
     errorCount = @_requestMonitor?.tabInfo[tabId]?.errorCount
-    result = if errorCount then {errorCount: errorCount} else null
+    httpErrorCount = @_requestMonitor?.tabInfo[tabId]?.httpErrorCount
+    result = if errorCount or httpErrorCount
+      {errorCount: errorCount, httpErrorCount: httpErrorCount}
+    else
+      null
     getBadge = new Promise (resolve, reject) ->
       if not chrome.action.getBadgeText?
         resolve('')
@@ -366,6 +376,7 @@ class ChromeOptions extends OmegaTarget.Options
         subdomain: subdomain
         tempRuleProfileName: @queryTempRule(domain)
         errorCount: errorCount
+        httpErrorCount: httpErrorCount
       }
 
 module.exports = ChromeOptions

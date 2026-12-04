@@ -56,10 +56,11 @@
 
   function updateMenuByPageInfo() {
     var info = OmegaPopup.pageInfo;
-    if (info && info.errorCount > 0) {
+    var totalCount = info && ((info.errorCount || 0) + (info.httpErrorCount || 0));
+    if (totalCount > 0) {
       document.querySelector('.om-reqinfo').classList.remove('om-hidden');
       var text = OmegaTargetPopup.getMessage('popup_requestErrorCount',
-        [info.errorCount]);
+        [totalCount]);
       document.querySelector('.om-reqinfo-text').textContent = text;
     }
   }
@@ -68,7 +69,7 @@
     var state = OmegaPopup.state;
     var info = OmegaPopup.pageInfo;
     if (state.showExternalProfile && state.externalProfile &&
-        (!info || !info.errorCount)) {
+        (!info || (!info.errorCount && !info.httpErrorCount))) {
       showMenuForExternalProfile(state);
     }
     if (!info || !info.url) return updateOtherItems(null);
